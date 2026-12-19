@@ -122,12 +122,18 @@
 
   function endMark(t) { return /[A-Za-z\u00C0-\u024F\u00BB\u201D"][.!?)]*$/.test(t) ? "&lrm;" : "&rlm;"; }
   function wc(t) { t = (t || "").trim(); return t ? t.split(/\s+/).length : 0; }
+  function letterKeys(k) {
+    return '<div lang="ro" dir="ltr" style="display:flex;flex-wrap:wrap;gap:4px">' +
+      "ăâîșțĂÂÎȘȚ".split("").map(function(letter){
+        return '<button type="button" class="btn" data-act="letter" data-id="' + k + '">' + letter + '</button>';
+      }).join("") + '</div>';
+  }
   function writingView(sim) {
     var h = '<p class="muted">60 דקות ו-25 נקודות לשתי המשימות יחד. יש שעון נפרד לכל משימה.</p>';
     sim.writing.forEach(function (t, i) {
       var k = sim.id + "-w" + i, txt = st.writing[k] || "";
       h += '<div class="card"><h3>' + esc(t.title) + '</h3><div class="ro">' + esc(t.prompt) + "</div>" + timerHTML(k, 30, "שעון כתיבה") +
-        '<textarea rows="9" lang="ro" data-w="' + k + '" placeholder="Scrieți textul aici…">' + esc(txt) + "</textarea>" +
+        '<textarea rows="9" lang="ro" data-w="' + k + '" placeholder="Scrieți textul aici…">' + esc(txt) + "</textarea>" + letterKeys(k) +
         '<div class="row" style="margin-top:8px"><span class="muted">מילים: <b id="wc-' + k + '">' + wc(txt) + "</b></span>" +
         '<button class="btn" data-act="model" data-id="' + k + '">' + (showModel[k] ? "הסתרת תשובה לדוגמה" : "תשובה לדוגמה") + "</button></div>";
       if (showModel[k]) h += '<p class="muted" style="margin-top:10px">תשובה לדוגמה שכתבנו, לא רשמית. בדקו אצלכם: מענה לכל חלקי המשימה, פנייה וחתימה, מילות קישור, זמני פועל ומספר מילים.</p><div class="ro">' + esc(t.model) + "</div>";
@@ -187,6 +193,13 @@
   main.addEventListener("click", function (e) {
     var b = e.target.closest("[data-act]"); if (!b) return;
     var act = b.getAttribute("data-act"), id = b.getAttribute("data-id"), sim = simById(st.tab), y = window.scrollY, keep = true;
+    if (act === "letter") {
+      var field = main.querySelector('textarea[data-w="' + id + '"]');
+      field.focus();
+      field.setRangeText(b.textContent, field.selectionStart, field.selectionEnd, "end");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      return;
+    }
     if (act === "pick") {
       var all = []; sim.parts.forEach(function (p) { p.exs.forEach(function (ex) { ex.items.forEach(function (it) { all.push(it); }); }); });
       var it = all.filter(function (x) { return x.id === id; })[0]; st.answers[id] = it.opts[+b.getAttribute("data-i")];
